@@ -27,3 +27,22 @@ jobs:
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/frontend:${{ github.sha }}
+  update-dev-tag:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: giangtran8396/boutique-platform
+          token: ${{ secrets.PLATFORM_REPO_TOKEN }}
+      - name: Set frontend image tag
+        working-directory: kustomize/overlays/dev
+        run: kustomize edit set image us-central1-docker.pkg.dev/online-boutique-ci/microservices-demo/frontend=ghcr.io/${{ github.repository_owner }}/frontend:${{ github.sha }}
+      - name: Verify tag in rendered YAML
+        run: kustomize build kustomize/overlays/dev | grep "image: ghcr.io/${{ github.repository_owner }}/frontend:${{ github.sha }}"
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "dev: frontend ${{ github.sha }}"
+          git push
